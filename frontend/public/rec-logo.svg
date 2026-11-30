@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500">
+  <defs>
+    <!-- Radial metallic shading for outer gold ring -->
+    <radialGradient id="goldGradient" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#FFE885"/>
+      <stop offset="45%" stop-color="#E5A910"/>
+      <stop offset="85%" stop-color="#B87D05"/>
+      <stop offset="100%" stop-color="#805300"/>
+    </radialGradient>
+    
+    <!-- Deep Royal Blue gradient -->
+    <linearGradient id="navyGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="50%" stop-color="#172554"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+
+    <!-- Flame gradient -->
+    <linearGradient id="flameGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#B91C1C"/>
+      <stop offset="40%" stop-color="#EA580C"/>
+      <stop offset="75%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#FEF08A"/>
+    </linearGradient>
+
+    <!-- Crimson ribbon gradient -->
+    <linearGradient id="ribbonGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#DC2626"/>
+      <stop offset="60%" stop-color="#991B1B"/>
+      <stop offset="100%" stop-color="#7F1D1D"/>
+    </linearGradient>
+
+    <!-- Circular text paths -->
+    <!-- Top arch for GOVERNMENT ENGINEERING COLLEGE -->
+    <path id="textPathTop" d="M 68,250 A 182,182 0 1,1 432,250" fill="none"/>
+    <!-- Bottom arch for REWA (M.P.) -->
+    <path id="textPathBottom" d="M 432,250 A 182,182 0 0,1 68,250" fill="none"/>
+    
+    <!-- Subtle drop shadow -->
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+
+  <!-- Outer drop shadow layer -->
+  <g filter="url(#shadow)">
+    <!-- 1. Outermost Border Rim -->
+    <circle cx="250" cy="250" r="242" fill="url(#goldGradient)" stroke="#805300" stroke-width="2.5"/>
+    <circle cx="250" cy="250" r="236" fill="none" stroke="#FFFFFF" stroke-width="1.5" opacity="0.8"/>
+  </g>
+
+  <!-- 2. Concentric Beaded / Serrated Ring (University Medallion Style) -->
+  <circle cx="250" cy="250" r="230" fill="#0F172A"/>
+  <!-- Dark Blue Ring with College Name -->
+  <circle cx="250" cy="250" r="226" fill="url(#navyGradient)" stroke="url(#goldGradient)" stroke-width="3.5"/>
+
+  <!-- Gold Ring Separator -->
+  <circle cx="250" cy="250" r="138" fill="#FFFFFF" stroke="url(#goldGradient)" stroke-width="4.5"/>
+  <circle cx="250" cy="250" r="132" fill="none" stroke="#1E3A8A" stroke-width="1.5"/>
+
+  <!-- 3. Circular Lettering along Upper and Lower Arcs -->
+  <!-- Upper Text: GOVERNMENT ENGINEERING COLLEGE -->
+  <text font-family="'Times New Roman', 'Cinzel', 'Georgia', serif" font-weight="bold" font-size="24.5" fill="#FFFFFF" letter-spacing="2.8">
+    <textPath href="#textPathTop" startOffset="50%" text-anchor="middle">
+      GOVERNMENT ENGINEERING COLLEGE
+    </textPath>
+  </text>
+
+  <!-- Star Embellishments on Left and Right sides -->
+  <g transform="translate(68, 250)">
+    <polygon points="0,-7 2,-2 7,-2 3,1 5,6 0,3 -5,6 -3,1 -7,-2 -2,-2" fill="#F59E0B" stroke="#FFFFFF" stroke-width="0.5"/>
+  </g>
+  <g transform="translate(432, 250)">
+    <polygon points="0,-7 2,-2 7,-2 3,1 5,6 0,3 -5,6 -3,1 -7,-2 -2,-2" fill="#F59E0B" stroke="#FFFFFF" stroke-width="0.5"/>
+  </g>
+
+  <!-- Lower Text: REWA (M.P.) -->
+  <text font-family="'Times New Roman', 'Cinzel', 'Georgia', serif" font-weight="bold" font-size="25" fill="#FDE047" letter-spacing="4.5">
+    <textPath href="#textPathBottom" startOffset="50%" text-anchor="middle">
+      REWA (M.P.)
+    </textPath>
+  </text>
+
+  <!-- 4. Central Emblem Area -->
+  <g id="center-crest">
+    <!-- Light Sunburst / Radial Background in Center -->
+    <circle cx="250" cy="250" r="130" fill="#F8FAFC"/>
+    
+    <!-- Central College Shield / Crest -->
+    <!-- Gear Wheel in Background representing Engineering -->
+    <g transform="translate(250, 230)" fill="#CBD5E1" stroke="#475569" stroke-width="1.5">
+      <!-- 12 teeth gear -->
+      <path d="
+        M -12,-82 L 12,-82 L 10,-68 L -10,-68 Z
+        M 35,-74 L 54,-55 L 43,-45 L 26,-63 Z
+        M 68,-35 L 82,-12 L 68,-10 L 56,-29 Z
+        M 82,12 L 68,35 L 56,29 L 68,10 Z
+        M 54,55 L 35,74 L 26,63 L 43,45 Z
+        M 12,82 L -12,82 L -10,68 L 10,68 Z
+        M -35,74 L -54,55 L -43,45 L -26,63 Z
+        M -68,35 L -82,12 L -68,10 L -56,29 Z
+        M -82,-12 L -68,-35 L -56,-29 L -68,-10 Z
+        M -54,-55 L -35,-74 L -26,-63 L -43,-45 Z
+      " fill="#CBD5E1"/>
+      <circle cx="0" cy="0" r="70" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+    </g>
+
+    <!-- Engineering Elements: Transmission Tower / Electronics Pulses / Compass / Atoms -->
+    <!-- Academic Shield Outline -->
+    <path d="M 250,150 
+             C 298,150 318,172 318,212
+             C 318,266 250,302 250,302
+             C 250,302 182,266 182,212
+             C 182,172 202,150 250,150 Z"
+          fill="#1E3A8A" stroke="#E5A910" stroke-width="3"/>
+
+    <!-- Inner Shield Inset -->
+    <path d="M 250,156 
+             C 292,156 310,176 310,212
+             C 310,259 250,293 250,293
+             C 250,293 190,259 190,212
+             C 190,176 208,156 250,156 Z"
+          fill="#0F172A" stroke="#FFFFFF" stroke-width="1.2" opacity="0.9"/>
+
+    <!-- Knowledge Flame / Deepam / Torch -->
+    <!-- Golden Flame -->
+    <path d="M 250,165 
+             C 256,177 266,186 266,198 
+             C 266,210 258,218 250,218 
+             C 242,218 234,210 234,198 
+             C 234,186 244,177 250,165 Z" 
+          fill="url(#flameGrad)" stroke="#FEF08A" stroke-width="1"/>
+    
+    <!-- Flame Core -->
+    <path d="M 250,178 
+             C 253,186 258,192 258,200 
+             C 258,206 254,211 250,211 
+             C 246,211 242,206 242,200 
+             C 242,192 247,186 250,178 Z" 
+          fill="#FFFBEB"/>
+
+    <!-- Torch Base / Lamp Holder -->
+    <path d="M 238,218 L 262,218 L 257,226 L 243,226 Z" fill="#E5A910" stroke="#78350F" stroke-width="0.8"/>
+    <circle cx="250" cy="226" r="3" fill="#DC2626"/>
+
+    <!-- Open Book of Knowledge -->
+    <g transform="translate(250, 252)">
+      <!-- Book Pages -->
+      <path d="M 0,6 
+               C -18,-2 -36,-2 -50,3 
+               L -50,26 
+               C -36,21 -18,21 0,27 
+               C 18,21 36,21 50,26 
+               L 50,3 
+               C 36,-2 18,-2 0,6 Z" 
+            fill="#FFFFFF" stroke="#E5A910" stroke-width="2"/>
+      <!-- Book Spine & Leaf Divisions -->
+      <line x1="0" y1="6" x2="0" y2="27" stroke="#1E3A8A" stroke-width="2.5"/>
+      <!-- Page Lines Left -->
+      <path d="M -44,8 C -32,5 -16,5 -4,11" stroke="#94A3B8" stroke-width="1.2" fill="none"/>
+      <path d="M -44,14 C -32,11 -16,11 -4,17" stroke="#94A3B8" stroke-width="1.2" fill="none"/>
+      <path d="M -44,20 C -32,17 -16,17 -4,23" stroke="#94A3B8" stroke-width="1.2" fill="none"/>
+      <!-- Page Lines Right -->
+      <path d="M 4,11 C 16,5 32,5 44,8" stroke="#94A3B8" stroke-width="1.2" fill="none"/>
+      <path d="M 4,17 C 16,11 32,11 44,14" stroke="#94A3B8" stroke-width="1.2" fill="none"/>
+      <path d="M 4,23 C 16,17 32,17 44,20" stroke="#94A3B8" stroke-width="1.2" fill="none"/>
+    </g>
+
+    <!-- 5. Ribbon at Base of Shield: ESTD. 1964 -->
+    <g transform="translate(250, 310)">
+      <!-- Ribbon tail Left -->
+      <polygon points="-78,14 -94,6 -90,24 -74,20" fill="#7F1D1D"/>
+      <!-- Ribbon tail Right -->
+      <polygon points="78,14 94,6 90,24 74,20" fill="#7F1D1D"/>
+
+      <!-- Main Banner Plate -->
+      <rect x="-74" y="0" width="148" height="24" rx="4" fill="url(#ribbonGrad)" stroke="url(#goldGradient)" stroke-width="2"/>
+      
+      <!-- Inner gold rim on ribbon -->
+      <rect x="-71" y="2.5" width="142" height="19" rx="2.5" fill="none" stroke="#FFFFFF" stroke-width="0.8" opacity="0.6"/>
+
+      <!-- ESTD. 1964 Text -->
+      <text x="0" y="16.5" text-anchor="middle" font-family="'Arial Black', Impact, sans-serif" font-weight="900" font-size="12.5" fill="#FFFFFF" letter-spacing="2">
+        ESTD. 1964
+      </text>
+    </g>
+
+    <!-- Sanskrit Motto / Academic Honor Ribbon below if space allows -->
+    <text x="250" y="356" text-anchor="middle" font-family="'Times New Roman', serif" font-weight="bold" font-style="italic" font-size="11" fill="#1E3A8A" letter-spacing="1.5">
+      LABOR OMNIA VINCIT • EXCELLENCE IN ENGINEERING
+    </text>
+  </g>
+</svg>

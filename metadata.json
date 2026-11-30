@@ -1,0 +1,6 @@
+{
+  "name": "REC Rewa – College Notice & Document Portal",
+  "description": "Production-grade college notice board and document repository for Rewa Engineering College (Rewa, MP) with role-based access, MySQL-compatible schema, and document storage pipeline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

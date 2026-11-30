@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Build Output
+dist/
+
+# Environment Files
+.env
+.env.*
+!.env.example
+
+# Runtime Storage & Uploaded Documents
+storage/uploads/*
+!storage/uploads/.gitkeep
+storage/*.json
+rec_portal_data.json
+
+# Logs & OS Files
+*.log
+.DS_Store
