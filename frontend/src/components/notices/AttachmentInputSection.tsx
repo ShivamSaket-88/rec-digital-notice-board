@@ -31,6 +31,7 @@ export interface AttachmentFormValue {
 }
 
 interface AttachmentInputSectionProps {
+  noticeId?: number;
   value: AttachmentFormValue;
   onChange: (next: AttachmentFormValue) => void;
   isEditing?: boolean;
@@ -41,6 +42,7 @@ interface AttachmentInputSectionProps {
 }
 
 export const AttachmentInputSection: React.FC<AttachmentInputSectionProps> = ({
+  noticeId,
   value,
   onChange,
   isEditing = false,
@@ -114,7 +116,8 @@ export const AttachmentInputSection: React.FC<AttachmentInputSectionProps> = ({
     }
   };
 
-  // Automatically preview valid URLs after pasting/typing (debounced)
+  // Automatically preview valid IMAGE URLs after pasting/typing;
+  // for PDF URLs, validate syntax client-side only and display the click-to-load PDF card (no auto-fetching PDFs)
   useEffect(() => {
     if (value.attachmentType === 'none') {
       setValidationError(null);
@@ -134,7 +137,6 @@ export const AttachmentInputSection: React.FC<AttachmentInputSectionProps> = ({
 
     const check = validateBasePicUrlClient(trimmed, value.attachmentType);
     if (!check.valid) {
-      // Show immediate client-side validation feedback once user has pasted/typed a full-looking URL
       if (trimmed.length > 8) {
         setValidationError(check.error || 'Invalid BasePic URL.');
       }
@@ -144,11 +146,6 @@ export const AttachmentInputSection: React.FC<AttachmentInputSectionProps> = ({
     }
 
     setValidationError(null);
-    const key = `${value.attachmentType}::${trimmed}`;
-    if (key === lastValidatedKeyRef.current) {
-      setShowPreview(true);
-      return;
-    }
 
     // Auto-populate suggested name if empty
     if (!value.attachmentName.trim() && check.suggestedName) {
@@ -158,10 +155,22 @@ export const AttachmentInputSection: React.FC<AttachmentInputSectionProps> = ({
       });
     }
 
-    // Automatically display preview for valid URLs and run server validation
+    // For PDF attachments, show the lightweight click-to-load PDF card without triggering any automatic PDF fetch
+    if (value.attachmentType === 'pdf') {
+      setShowPreview(true);
+      return;
+    }
+
+    const key = `${value.attachmentType}::${trimmed}`;
+    if (key === lastValidatedKeyRef.current) {
+      setShowPreview(true);
+      return;
+    }
+
+    // For Image attachments, automatically show preview and validate URL metadata
     setShowPreview(true);
     const timer = window.setTimeout(() => {
-      void runValidation(value.attachmentType as Exclude<AttachmentType, 'none'>, trimmed, value.attachmentName, true);
+      void runValidation('image', trimmed, value.attachmentName, true);
     }, 450);
 
     return () => window.clearTimeout(timer);
@@ -215,7 +224,11 @@ export const AttachmentInputSection: React.FC<AttachmentInputSectionProps> = ({
         attachmentName: suggestedName,
       });
       setRemovedNotice(false);
-      await runValidation(value.attachmentType, clipText, suggestedName, true);
+      if (value.attachmentType === 'image') {
+        await runValidation('image', clipText, suggestedName, true);
+      } else {
+        setShowPreview(true);
+      }
     } catch {
       setPasteHint('Browser blocked direct clipboard access. Click the URL box and press Ctrl+V (or Cmd+V).');
     }
@@ -534,18 +547,21 @@ export const AttachmentInputSection: React.FC<AttachmentInputSectionProps> = ({
             )}
           </div>
 
-          {/* Live Pre-Publish Attachment Preview */}
+          {/* Live Pre-Publish Attachment Preview (Image renders inline; PDF shows click-to-load card) */}
           {showPreview && clientPreviewCheck?.valid && !validationError && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Pre-Publish Attachment Preview
+                  {value.attachmentType === 'pdf'
+                    ? 'PDF Attachment Card Preview (Click "Preview PDF" to inspect)'
+                    : 'Pre-Publish Attachment Preview'}
                 </span>
                 <span className="text-[11px] text-slate-500">
-                  Displayed directly inside the published notice card
+                  Displayed inside the published notice card
                 </span>
               </div>
               <NoticeAttachmentViewer
+                noticeId={isEditing ? noticeId : undefined}
                 attachmentType={value.attachmentType}
                 attachmentUrl={clientPreviewCheck.normalizedUrl || value.attachmentUrl}
                 attachmentName={value.attachmentName || clientPreviewCheck.suggestedName}

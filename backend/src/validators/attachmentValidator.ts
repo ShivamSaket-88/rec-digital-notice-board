@@ -657,3 +657,205 @@ export async function inspectBasePicAttachment(
       : 'BasePic PDF link validated.',
   };
 }
+
+const MAX_PDF_STREAM_BYTES = 25 * 1024 * 1024; // 25 MB safety cap (in-memory stream only; never stored on disk)
+
+export interface FetchedBasePicPdfResult {
+  buffer: Buffer;
+  filename: string;
+  contentType: string;
+}
+
+export class PdfStreamError extends Error {
+  public readonly statusCode: number;
+  public readonly code: string;
+  public readonly isHtmlSharePage: boolean;
+
+  constructor(message: string, statusCode = 502, code = 'PDF_UNAVAILABLE', isHtmlSharePage = false) {
+    super(message);
+    this.name = 'PdfStreamError';
+    this.statusCode = statusCode;
+    this.code = code;
+    this.isHtmlSharePage = isHtmlSharePage;
+  }
+}
+
+function ensureSafePdfFilename(rawName: string): string {
+  const cleaned = rawName
+    .replace(/[\u0000-\u001F\u007F<>:"/\\|?*]/g, '_')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 140);
+  const base = cleaned || 'Notice_Document.pdf';
+  return base.toLowerCase().endsWith('.pdf') ? base : `${base}.pdf`;
+}
+
+/**
+ * Fetches a validated BasePic PDF strictly on explicit user request (Preview PDF / Download PDF).
+ * Enforces HTTPS BasePic domain allowlist, public-IP DNS verification on every redirect hop,
+ * PDF magic-byte verification (%PDF-), and a 25 MB in-memory cap without persisting any file.
+ */
+export async function fetchBasePicPdfBuffer(
+  rawUrl: string,
+  rawName?: string | null
+): Promise<FetchedBasePicPdfResult> {
+  const validated = validateBasePicUrl(rawUrl, 'pdf');
+  const displayName = sanitizeAttachmentName(rawName, 'pdf', validated.parsedUrl);
+  const filename = ensureSafePdfFilename(displayName);
+
+  let currentUrl = validated.normalizedUrl;
+  let response: Response | null = null;
+
+  try {
+    const maxRedirects = 2;
+    for (let hop = 0; hop <= maxRedirects; hop++) {
+      const targetUrl = new URL(currentUrl);
+      await assertPublicBasePicHost(targetUrl.hostname);
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+      try {
+        response = await fetch(currentUrl, {
+          method: 'GET',
+          redirect: 'manual',
+          signal: controller.signal,
+          headers: {
+            Accept: 'application/pdf,application/octet-stream;q=0.8,*/*;q=0.5',
+            'User-Agent': 'REC-Rewa-Notice-Board/1.0',
+          },
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
+
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers.get('location');
+        if (!location) break;
+        const resolvedRedirect = new URL(location, currentUrl);
+        if (resolvedRedirect.protocol !== 'https:' || !isAllowedBasePicHostname(resolvedRedirect.hostname)) {
+          throw new PdfStreamError(
+            'External PDF link redirects outside permitted BasePic HTTPS domains.',
+            422,
+            'UNSUPPORTED_REDIRECT',
+            false
+          );
+        }
+        currentUrl = resolvedRedirect.toString();
+        continue;
+      }
+
+      break;
+    }
+  } catch (err: any) {
+    if (err instanceof PdfStreamError || err instanceof AttachmentValidationError) {
+      throw err;
+    }
+    if (err?.name === 'AbortError') {
+      throw new PdfStreamError(
+        'Timed out while retrieving the PDF from BasePic. Please try again or open the original link.',
+        504,
+        'UPSTREAM_TIMEOUT',
+        false
+      );
+    }
+    throw new PdfStreamError(
+      'Unable to reach BasePic to retrieve this PDF right now. Use "Open Original Link" to view it directly.',
+      502,
+      'UPSTREAM_UNREACHABLE',
+      false
+    );
+  }
+
+  if (!response) {
+    throw new PdfStreamError('No response received from BasePic.', 502, 'UPSTREAM_EMPTY', false);
+  }
+
+  if (response.status === 404 || response.status === 410) {
+    throw new PdfStreamError(
+      'This PDF is no longer available on BasePic (expired or deleted).',
+      404,
+      'PDF_NOT_FOUND',
+      false
+    );
+  }
+
+  if (!response.ok) {
+    throw new PdfStreamError(
+      `BasePic returned HTTP ${response.status} for this PDF. Use "Open Original Link" to open it directly.`,
+      502,
+      'UPSTREAM_HTTP_ERROR',
+      false
+    );
+  }
+
+  const rawContentType = (response.headers.get('content-type') || '').toLowerCase();
+  const contentType = rawContentType.split(';')[0].trim();
+
+  if (contentType.includes('text/html') || contentType.includes('application/xhtml')) {
+    throw new PdfStreamError(
+      'This link points to a BasePic web sharing page rather than a direct PDF file. Click "Open Original Link" to view or download it on BasePic.',
+      422,
+      'HTML_SHARE_PAGE',
+      true
+    );
+  }
+
+  const declaredLength = Number(response.headers.get('content-length') || '0');
+  if (declaredLength > MAX_PDF_STREAM_BYTES) {
+    throw new PdfStreamError(
+      'This PDF exceeds the 25 MB inline preview limit. Use "Open Original Link" to view or download it directly from BasePic.',
+      413,
+      'PDF_TOO_LARGE',
+      false
+    );
+  }
+
+  if (!response.body) {
+    throw new PdfStreamError('Empty PDF response received from BasePic.', 502, 'EMPTY_BODY', false);
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value) continue;
+    totalBytes += value.byteLength;
+    if (totalBytes > MAX_PDF_STREAM_BYTES) {
+      await reader.cancel();
+      throw new PdfStreamError(
+        'This PDF exceeds the 25 MB inline preview limit. Use "Open Original Link" to view it directly from BasePic.',
+        413,
+        'PDF_TOO_LARGE',
+        false
+      );
+    }
+    chunks.push(value);
+  }
+
+  const buffer = Buffer.concat(chunks);
+  // Check for standard %PDF- magic header within the first 1024 bytes (per PDF spec)
+  const headerProbe = buffer.subarray(0, Math.min(1024, buffer.length)).toString('latin1');
+  const hasPdfSignature = headerProbe.includes('%PDF-');
+
+  if (!hasPdfSignature) {
+    const looksLikeHtml = /<!doctype\s+html|<html[\s>]/i.test(headerProbe);
+    throw new PdfStreamError(
+      looksLikeHtml
+        ? 'BasePic returned an HTML sharing page instead of raw PDF data. Use "Open Original Link" to view it on BasePic.'
+        : 'The external link did not return a valid PDF document. Use "Open Original Link" to inspect it directly.',
+      422,
+      looksLikeHtml ? 'HTML_SHARE_PAGE' : 'INVALID_PDF_CONTENT',
+      looksLikeHtml
+    );
+  }
+
+  return {
+    buffer,
+    filename,
+    contentType: 'application/pdf',
+  };
+}

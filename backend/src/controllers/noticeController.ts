@@ -10,6 +10,8 @@ import {
 } from '../config/database.js';
 import {
   AttachmentValidationError,
+  PdfStreamError,
+  fetchBasePicPdfBuffer,
   inspectBasePicAttachment,
   validateAttachmentPayload,
 } from '../validators/attachmentValidator.js';
@@ -115,6 +117,143 @@ export const noticeController = {
       res.status(500).json({
         success: false,
         message: 'Failed to validate attachment URL. Please check the link and try again.',
+      });
+    }
+  },
+
+  /**
+   * POST /api/notices/preview-pdf (Principal or HOD)
+   * Streams a validated BasePic PDF on explicit user click (pre-publish preview/download).
+   * Never writes or persists files on the server or in MongoDB.
+   */
+  async previewBasePicPdf(req: Request, res: Response): Promise<void> {
+    try {
+      const rawUrl = typeof req.body?.attachmentUrl === 'string' ? req.body.attachmentUrl.trim() : '';
+      const rawName = typeof req.body?.attachmentName === 'string' ? req.body.attachmentName.trim() : undefined;
+      const mode = req.body?.mode === 'download' ? 'download' : 'preview';
+
+      const pdf = await fetchBasePicPdfBuffer(rawUrl, rawName);
+      const safeHeaderName = pdf.filename.replace(/"/g, '');
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader(
+        'Content-Disposition',
+        `${mode === 'download' ? 'attachment' : 'inline'}; filename="${safeHeaderName}"`
+      );
+      res.setHeader('Content-Length', String(pdf.buffer.length));
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.status(200).send(pdf.buffer);
+    } catch (error: any) {
+      if (error instanceof AttachmentValidationError) {
+        res.status(error.statusCode).json({
+          success: false,
+          code: 'INVALID_URL',
+          isHtmlSharePage: false,
+          message: error.message,
+        });
+        return;
+      }
+      if (error instanceof PdfStreamError) {
+        res.status(error.statusCode).json({
+          success: false,
+          code: error.code,
+          isHtmlSharePage: error.isHtmlSharePage,
+          message: error.message,
+        });
+        return;
+      }
+      console.error('[noticeController.previewBasePicPdf] Internal error:', error);
+      res.status(500).json({
+        success: false,
+        code: 'STREAM_FAILED',
+        isHtmlSharePage: false,
+        message: 'Unable to load PDF preview at this time. Use "Open Original Link" instead.',
+      });
+    }
+  },
+
+  /**
+   * GET /api/notices/:id/attachment/stream?mode=preview|download
+   * On-demand same-origin stream for an existing notice's BasePic PDF attachment.
+   * Respects notice publication and branch-level RBAC. Never persists PDFs on server disk.
+   */
+  async streamNoticePdf(req: Request, res: Response): Promise<void> {
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (isNaN(id) || id <= 0) {
+        res.status(400).json({ success: false, code: 'INVALID_ID', message: 'Invalid notice ID.' });
+        return;
+      }
+
+      const notice = db.getNoticeById(id);
+      if (!notice) {
+        res.status(404).json({ success: false, code: 'NOTICE_NOT_FOUND', message: 'Notice not found.' });
+        return;
+      }
+
+      if (notice.status !== 'PUBLISHED') {
+        if (!req.user) {
+          res.status(404).json({ success: false, code: 'NOTICE_NOT_FOUND', message: 'Notice not found.' });
+          return;
+        }
+        if (req.user.role === 'HOD' && notice.branch_id !== req.user.branch_id) {
+          res.status(403).json({
+            success: false,
+            code: 'FORBIDDEN',
+            message: 'Forbidden: Access denied to other branch notice.',
+          });
+          return;
+        }
+      }
+
+      if (notice.attachmentType !== 'pdf' || !notice.attachmentUrl) {
+        res.status(404).json({
+          success: false,
+          code: 'NO_PDF_ATTACHMENT',
+          message: 'This notice does not have a BasePic PDF attachment.',
+        });
+        return;
+      }
+
+      const mode = req.query.mode === 'download' ? 'download' : 'preview';
+      const pdf = await fetchBasePicPdfBuffer(notice.attachmentUrl, notice.attachmentName);
+      const safeHeaderName = pdf.filename.replace(/"/g, '');
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader(
+        'Content-Disposition',
+        `${mode === 'download' ? 'attachment' : 'inline'}; filename="${safeHeaderName}"`
+      );
+      res.setHeader('Content-Length', String(pdf.buffer.length));
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.status(200).send(pdf.buffer);
+    } catch (error: any) {
+      if (error instanceof AttachmentValidationError) {
+        res.status(error.statusCode).json({
+          success: false,
+          code: 'INVALID_URL',
+          isHtmlSharePage: false,
+          message: error.message,
+        });
+        return;
+      }
+      if (error instanceof PdfStreamError) {
+        res.status(error.statusCode).json({
+          success: false,
+          code: error.code,
+          isHtmlSharePage: error.isHtmlSharePage,
+          message: error.message,
+        });
+        return;
+      }
+      console.error('[noticeController.streamNoticePdf] Internal error:', error);
+      res.status(500).json({
+        success: false,
+        code: 'STREAM_FAILED',
+        isHtmlSharePage: false,
+        message: 'Unable to load this PDF right now. Use "Open Original Link" instead.',
       });
     }
   },

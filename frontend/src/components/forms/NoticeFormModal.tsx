@@ -253,6 +253,12 @@ export const NoticeFormModal: React.FC<NoticeFormModalProps> = ({
 
           {/* BasePic Attachment Section */}
           <AttachmentInputSection
+            noticeId={
+              initialData &&
+              attachment.attachmentUrl.trim() === (initialData.attachmentUrl || '').trim()
+                ? initialData.id
+                : undefined
+            }
             value={attachment}
             onChange={(next) => {
               setAttachment(next);

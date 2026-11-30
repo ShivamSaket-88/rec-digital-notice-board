@@ -979,6 +979,7 @@ export const PrincipalDashboardPage: React.FC<AdminPanelProps> = ({
                       {previewNoticeId === notice.id && (notice.attachmentUrl || notice.document_path) && (
                         <div className="pt-2">
                           <NoticeAttachmentViewer
+                            noticeId={notice.id}
                             attachmentType={notice.attachmentType || 'none'}
                             attachmentUrl={notice.attachmentUrl}
                             attachmentName={notice.attachmentName}
@@ -1682,6 +1683,11 @@ export const PrincipalDashboardPage: React.FC<AdminPanelProps> = ({
 
               {/* BasePic Attachment Add / Edit / Replace / Remove */}
               <AttachmentInputSection
+                noticeId={
+                  editAttachment.attachmentUrl.trim() === (editingNotice.attachmentUrl || '').trim()
+                    ? editingNotice.id
+                    : undefined
+                }
                 value={editAttachment}
                 onChange={(next) => {
                   setEditAttachment(next);

@@ -16,12 +16,23 @@ router.post(
   noticeController.validateAttachment
 );
 
+// POST /api/notices/preview-pdf - On-demand in-memory PDF stream for pre-publish preview/download (Principal & HOD)
+router.post(
+  '/preview-pdf',
+  authenticateJWT,
+  requireAdminRole,
+  noticeController.previewBasePicPdf
+);
+
 // ==========================================
 // PUBLIC & ADMIN VIEW ENDPOINTS
 // ==========================================
 
 // GET /api/notices - List notices (public sees published only; Principal sees all; HOD sees their branch)
 router.get('/', optionalJWT, noticeController.getNotices);
+
+// GET /api/notices/:id/attachment/stream - On-demand in-memory PDF stream (called ONLY on explicit Preview/Download click)
+router.get('/:id/attachment/stream', optionalJWT, noticeController.streamNoticePdf);
 
 // GET /api/notices/:id - View single notice
 router.get('/:id', optionalJWT, noticeController.getNoticeById);

@@ -76,6 +76,7 @@ export const NoticeCard: React.FC<NoticeCardProps> = ({
         {(notice.attachmentUrl || notice.document_path || notice.attachment_path) && (
           <div onClick={(e) => e.stopPropagation()} className="mb-3">
             <NoticeAttachmentViewer
+              noticeId={notice.id}
               attachmentType={notice.attachmentType || 'none'}
               attachmentUrl={notice.attachmentUrl}
               attachmentName={notice.attachmentName}

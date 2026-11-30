@@ -256,6 +256,7 @@ export const PublicNoticeBoardPage: React.FC<PublicNoticeBoardProps> = ({
                 {/* BasePic Image / PDF Attachment Viewer (with Legacy Document Fallback) */}
                 {(notice.attachmentUrl || notice.document_path) && (
                   <NoticeAttachmentViewer
+                    noticeId={notice.id}
                     attachmentType={notice.attachmentType || 'none'}
                     attachmentUrl={notice.attachmentUrl}
                     attachmentName={notice.attachmentName}
