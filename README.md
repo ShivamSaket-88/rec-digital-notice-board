@@ -121,9 +121,9 @@ npm run dev
 ## 🔐 Credentials & Default Configuration
 
 - **Super Administrator (Principal):**
-  - **Email:** `admin@recrewa.ac.in`
-  - **Password:** `Admin@rewa200026`
-  - **Name:** Prof. (Dr.) Rajendra Prasad Tiwari
+  - **Email:** ``
+  - **Password:** ``
+  - **Name:**
 
 - **Engineering Departments (Branches):**
   1. `CSE` – Computer Science and Engineering
